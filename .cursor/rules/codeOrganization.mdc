@@ -1,0 +1,544 @@
+---
+alwaysApply: true
+globs:
+---
+
+# Code Organization and Structure Rules
+
+This document outlines the code organization patterns and file structure conventions used in the Custom EMR application.
+
+## 1. Project Structure
+
+### Directory Structure
+```
+src/
+├── components/           # Reusable UI components
+│   ├── ui/              # Basic UI primitives (Button, Input, etc.)
+│   ├── forms/           # Form components
+│   ├── layout/          # Layout components (Header, Sidebar, etc.)
+│   └── modals/          # Modal and drawer components
+├── pages/               # Page-level components (routes)
+├── hooks/               # Custom React hooks
+├── lib/                 # Utility libraries and configurations
+│   ├── constants.js     # Application constants
+│   ├── utils.js         # Utility functions
+│   └── validations.js   # Validation logic
+├── services/            # API services and external integrations
+├── contexts/            # React context providers
+├── assets/              # Static assets (images, icons, etc.)
+├── styles/              # Additional stylesheets (if needed)
+└── types/               # TypeScript type definitions (future)
+```
+
+### File Naming Conventions
+
+#### Components
+```bash
+# ✅ Good: PascalCase for component files
+src/components/ui/Button.jsx
+src/components/forms/UserForm.jsx
+src/pages/Dashboard.jsx
+
+# ✅ Good: Index files for clean imports
+src/components/ui/index.js
+src/components/forms/index.js
+```
+
+#### Utilities and Services
+```bash
+# ✅ Good: camelCase for utility files
+src/lib/utils.js
+src/lib/constants.js
+src/services/apiService.js
+src/hooks/useLocalStorage.js
+```
+
+#### Assets
+```bash
+# ✅ Good: Descriptive names with type suffix
+src/assets/icons/user-avatar.svg
+src/assets/images/logo-primary.png
+src/assets/fonts/inter-regular.woff2
+```
+
+## 2. Import Organization
+
+### Import Order and Grouping
+```jsx
+// ✅ Good: Organized imports with clear sections
+import React, { useState, useEffect, useCallback } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+
+// Third-party libraries
+import { format, parseISO } from 'date-fns';
+import { toast } from 'react-hot-toast';
+
+// Local utilities and constants
+import { cn } from '@/lib/utils';
+import { API, VALIDATION, UI } from '@/lib/constants';
+
+// UI components
+import Button from '@/components/ui/Button';
+import Input from '@/components/ui/Input';
+import Modal from '@/components/ui/Modal';
+
+// Local components
+import UserCard from './UserCard';
+import UserForm from './UserForm';
+
+// Types (future)
+import type { User } from '@/types/user';
+```
+
+### Import Aliases
+```js
+// ✅ Good: Use consistent import aliases in vite.config.js
+import { resolve } from 'path';
+
+export default defineConfig({
+  resolve: {
+    alias: {
+      '@': resolve(__dirname, './src'),
+      '@/components': resolve(__dirname, './src/components'),
+      '@/lib': resolve(__dirname, './src/lib'),
+      '@/pages': resolve(__dirname, './src/pages'),
+      '@/hooks': resolve(__dirname, './src/hooks'),
+      '@/services': resolve(__dirname, './src/services'),
+    },
+  },
+});
+```
+
+## 3. Component Organization
+
+### Component File Structure
+```jsx
+// ✅ Good: Single component per file
+// UserProfile.jsx
+import React, { useState, useEffect } from 'react';
+import { API } from '@/lib/constants';
+
+function UserProfile({ userId }) {
+  // Component logic
+}
+
+export default UserProfile;
+
+// ✅ Good: Related components in same directory
+// components/user/
+// ├── UserProfile.jsx
+// ├── UserCard.jsx
+// ├── UserForm.jsx
+// └── index.js
+```
+
+### Barrel Exports
+```js
+// ✅ Good: Barrel exports for clean imports
+// components/user/index.js
+export { default as UserProfile } from './UserProfile';
+export { default as UserCard } from './UserCard';
+export { default as UserForm } from './UserForm';
+
+// Usage
+import { UserProfile, UserCard, UserForm } from '@/components/user';
+```
+
+## 4. Custom Hooks Organization
+
+### Hook Structure
+```jsx
+// ✅ Good: Custom hooks in separate files
+// hooks/useUser.js
+import { useState, useEffect } from 'react';
+import { API } from '@/lib/constants';
+
+export function useUser(userId) {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    // Hook logic
+  }, [userId]);
+
+  return { user, loading, error };
+}
+
+// ✅ Good: Related hooks in same file when tightly coupled
+// hooks/useForm.js
+export function useForm(initialValues) {
+  // Form logic
+}
+
+export function useField(name, validate) {
+  // Field logic
+}
+```
+
+### Hook Naming
+```jsx
+// ✅ Good: use* prefix for hooks
+useUser.js          // Data fetching
+useForm.js          // Form state
+useLocalStorage.js  // Browser storage
+useDebounce.js      // Utility hooks
+```
+
+## 5. Service Layer Organization
+
+### API Service Structure
+```js
+// ✅ Good: Service-oriented API calls
+// services/userService.js
+import { API } from '@/lib/constants';
+
+export const userService = {
+  async getUsers(params = {}) {
+    const response = await fetch(`${API.BASE_URL}${API.ENDPOINTS.USERS}`, {
+      method: 'GET',
+      headers: { 'Content-Type': 'application/json' },
+    });
+    return response.json();
+  },
+
+  async createUser(userData) {
+    const response = await fetch(`${API.BASE_URL}${API.ENDPOINTS.USERS}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(userData),
+    });
+    return response.json();
+  },
+
+  async updateUser(userId, userData) {
+    const response = await fetch(API.ENDPOINTS.USER_BY_ID(userId), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(userData),
+    });
+    return response.json();
+  },
+};
+```
+
+### Service Organization
+```js
+// ✅ Good: Group related services
+services/
+├── userService.js
+├── appointmentService.js
+├── patientService.js
+└── index.js
+
+// services/index.js
+export { userService } from './userService';
+export { appointmentService } from './appointmentService';
+export { patientService } from './patientService';
+```
+
+## 6. Constants and Configuration
+
+### Constants Structure
+```js
+// ✅ Good: Organized constants by domain
+// lib/constants.js
+export const API = { /* API configuration */ };
+export const VALIDATION = { /* Validation rules */ };
+export const UI = { /* UI constants */ };
+export const BUSINESS = { /* Business logic constants */ };
+export const ERRORS = { /* Error messages */ };
+export const SUCCESS = { /* Success messages */ };
+```
+
+### Environment Variables
+```js
+// ✅ Good: Environment-specific configuration
+// lib/config.js
+const config = {
+  development: {
+    API_BASE_URL: 'http://localhost:3001/api',
+    DEBUG: true,
+  },
+  production: {
+    API_BASE_URL: 'https://api.custom-emr.com',
+    DEBUG: false,
+  },
+};
+
+export const CONFIG = config[process.env.NODE_ENV] || config.development;
+```
+
+## 7. Utility Functions
+
+### Utility Organization
+```js
+// ✅ Good: Group related utilities
+// lib/utils.js
+export function cn(...inputs) {
+  return twMerge(clsx(inputs));
+}
+
+export function formatDate(date, format = 'MM/DD/YYYY') {
+  // Date formatting logic
+}
+
+export function debounce(func, wait) {
+  // Debounce implementation
+}
+
+// ✅ Good: Domain-specific utilities
+// lib/userUtils.js
+export function getUserDisplayName(user) {
+  return `${user.firstName} ${user.lastName}`;
+}
+
+export function validateUser(user) {
+  // User validation logic
+}
+```
+
+## 8. Context and State Management
+
+### Context Organization
+```jsx
+// ✅ Good: Context providers in separate files
+// contexts/AuthContext.jsx
+import React, { createContext, useContext, useState, useEffect } from 'react';
+
+const AuthContext = createContext();
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  // Auth logic
+
+  return (
+    <AuthContext.Provider value={{ user, login, logout, loading }}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
+}
+```
+
+### Global State Management
+```jsx
+// ✅ Good: State management patterns
+// For complex state, consider:
+// - Zustand for lightweight state management
+// - Redux Toolkit for complex applications
+// - React Query for server state
+```
+
+## 9. Type Definitions (Future)
+
+### TypeScript Types Structure
+```ts
+// ✅ Good: Organized type definitions
+// types/user.ts
+export interface User {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  role: UserRole;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export type UserRole = 'admin' | 'clinician' | 'staff' | 'patient';
+
+// types/api.ts
+export interface ApiResponse<T> {
+  data: T;
+  message?: string;
+  success: boolean;
+}
+
+export interface PaginatedResponse<T> {
+  data: T[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
+```
+
+## 10. Testing Organization
+
+### Test File Structure
+```bash
+# ✅ Good: Test files alongside source files
+src/
+├── components/
+│   ├── Button.jsx
+│   ├── Button.test.jsx
+│   └── __tests__/
+│       └── Button.integration.test.jsx
+├── hooks/
+│   ├── useUser.js
+│   └── useUser.test.js
+└── services/
+    ├── userService.js
+    └── userService.test.js
+```
+
+### Test Organization
+```jsx
+// ✅ Good: Organized test structure
+// components/Button.test.jsx
+import { render, screen, fireEvent } from '@testing-library/react';
+import Button from './Button';
+
+describe('Button', () => {
+  describe('rendering', () => {
+    it('renders children correctly', () => {
+      render(<Button>Click me</Button>);
+      expect(screen.getByText('Click me')).toBeInTheDocument();
+    });
+  });
+
+  describe('interactions', () => {
+    it('calls onClick when clicked', () => {
+      const handleClick = jest.fn();
+      render(<Button onClick={handleClick}>Click me</Button>);
+
+      fireEvent.click(screen.getByText('Click me'));
+      expect(handleClick).toHaveBeenCalledTimes(1);
+    });
+  });
+});
+```
+
+## 11. Error Handling and Logging
+
+### Error Boundaries
+```jsx
+// ✅ Good: Error boundary components
+// components/ErrorBoundary.jsx
+import React from 'react';
+
+class ErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { hasError: true, error };
+  }
+
+  componentDidCatch(error, errorInfo) {
+    // Log error to monitoring service
+    console.error('Error caught by boundary:', error, errorInfo);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="error-boundary">
+          <h2>Something went wrong</h2>
+          <button onClick={() => this.setState({ hasError: false })}>
+            Try again
+          </button>
+        </div>
+      );
+    }
+
+    return this.props.children;
+  }
+}
+```
+
+## 12. Performance Optimization
+
+### Code Splitting
+```jsx
+// ✅ Good: Route-based code splitting
+// App.jsx
+import { lazy, Suspense } from 'react';
+import { Routes, Route } from 'react-router-dom';
+
+const Dashboard = lazy(() => import('@/pages/Dashboard'));
+const Patients = lazy(() => import('@/pages/Patients'));
+const Settings = lazy(() => import('@/pages/Settings'));
+
+function App() {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <Routes>
+        <Route path="/" element={<Dashboard />} />
+        <Route path="/patients" element={<Patients />} />
+        <Route path="/settings" element={<Settings />} />
+      </Routes>
+    </Suspense>
+  );
+}
+```
+
+## 13. Configuration Files
+
+### Configuration Organization
+```js
+// ✅ Good: Configuration files at root level
+/
+├── .eslintrc.js
+├── .prettierrc.js
+├── tailwind.config.js
+├── vite.config.js
+├── jsconfig.json
+└── .env.example
+```
+
+## 14. Documentation
+
+### README and Documentation
+```markdown
+# Custom EMR Application
+
+## Project Structure
+
+```
+src/
+├── components/     # Reusable UI components
+├── pages/         # Page components
+├── lib/           # Utilities and constants
+├── services/      # API services
+└── hooks/         # Custom React hooks
+```
+
+## Getting Started
+
+1. Install dependencies: `npm install`
+2. Start development server: `npm run dev`
+3. Run tests: `npm test`
+4. Build for production: `npm run build`
+```
+
+## 15. Best Practices Checklist
+
+- [ ] Follows established directory structure
+- [ ] Uses consistent file naming conventions
+- [ ] Imports are organized and grouped logically
+- [ ] Components are properly separated by concern
+- [ ] Custom hooks follow naming conventions
+- [ ] Services are organized by domain
+- [ ] Constants are centralized and well-organized
+- [ ] Utility functions are grouped by functionality
+- [ ] Error handling is implemented consistently
+- [ ] Code is properly split for performance
+- [ ] Tests are colocated with source files
+- [ ] Documentation is up to date and comprehensive
+- [ ] Configuration files follow project conventions

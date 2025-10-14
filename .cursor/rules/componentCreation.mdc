@@ -1,0 +1,295 @@
+---
+alwaysApply: false
+---
+
+# Component Creation Rules
+
+This document outlines the coding standards and best practices for creating React components in this Custom EMR application.
+
+
+## 1. Component Structure
+
+### File Naming
+- Use PascalCase for component file names: `UserProfile.jsx`
+- Place components in appropriate directories:
+  - `/src/components/` - Reusable UI components
+  - `/src/pages/` - Page-level components
+  - `/src/components/ui/` - Basic UI primitives (buttons, inputs, etc.)
+
+### Component Declaration
+```jsx
+// ✅ Good: Named function component
+function UserProfile({ user, onUpdate }) {
+  // Component logic here
+}
+
+// ✅ Good: Arrow function component (when appropriate)
+const UserProfile = ({ user, onUpdate }) => {
+  // Component logic here
+};
+
+// ❌ Avoid: Anonymous default exports
+export default function({ user, onUpdate }) {
+  // Component logic here
+}
+```
+
+## 2. Props and State
+
+### Props Interface
+```jsx
+// ✅ Good: Use PropTypes or TypeScript for prop validation
+import PropTypes from 'prop-types';
+
+function UserProfile({ user, onUpdate, isLoading }) {
+  // Component logic
+}
+
+UserProfile.propTypes = {
+  user: PropTypes.shape({
+    id: PropTypes.string.isRequired,
+    name: PropTypes.string.isRequired,
+    email: PropTypes.string.isRequired,
+  }).isRequired,
+  onUpdate: PropTypes.func.isRequired,
+  isLoading: PropTypes.bool,
+};
+
+UserProfile.defaultProps = {
+  isLoading: false,
+};
+```
+
+### State Management
+```jsx
+// ✅ Good: Use functional state updates
+const [user, setUser] = useState(initialUser);
+
+const updateUser = (updates) => {
+  setUser(prevUser => ({ ...prevUser, ...updates }));
+};
+
+// ✅ Good: Group related state
+const [formState, setFormState] = useState({
+  name: '',
+  email: '',
+  errors: {},
+});
+
+// ❌ Avoid: Multiple useState calls for related data
+const [name, setName] = useState('');
+const [email, setEmail] = useState('');
+const [nameError, setNameError] = useState('');
+const [emailError, setEmailError] = useState('');
+```
+
+## 3. Component Organization
+
+### Import Order
+```jsx
+// ✅ Good: Organized imports
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+
+import { cn } from '@/lib/utils';
+import { API, VALIDATION } from '@/lib/constants';
+import Button from '@/components/ui/Button';
+import Input from '@/components/ui/Input';
+import UserProfile from './UserProfile';
+```
+
+### Component Body Structure
+```jsx
+// ✅ Good: Clear component structure
+function UserProfile({ user, onUpdate, isLoading }) {
+  // 1. Hooks at the top
+  const [formData, setFormData] = useState({
+    name: user?.name || '',
+    email: user?.email || '',
+  });
+  const [errors, setErrors] = useState({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // 2. Event handlers
+  const handleInputChange = (field) => (event) => {
+    const value = event.target.value;
+    setFormData(prev => ({ ...prev, [field]: value }));
+
+    // Clear field error on change
+    if (errors[field]) {
+      setErrors(prev => ({ ...prev, [field]: undefined }));
+    }
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+
+    if (!validateForm()) return;
+
+    setIsSubmitting(true);
+    try {
+      await onUpdate(formData);
+      // Success handling
+    } catch (error) {
+      // Error handling
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // 3. Helper functions
+  const validateForm = () => {
+    const newErrors = {};
+
+    if (!formData.name.trim()) {
+      newErrors.name = 'Name is required';
+    }
+
+    if (!formData.email.trim()) {
+      newErrors.email = 'Email is required';
+    } else if (!VALIDATION.EMAIL_REGEX.test(formData.email)) {
+      newErrors.email = 'Please enter a valid email';
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  // 4. Effects (if needed)
+  useEffect(() => {
+    // Effect logic
+  }, [user]);
+
+  // 5. Render
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      {/* Form fields */}
+    </form>
+  );
+}
+```
+
+## 4. Styling Guidelines
+
+### CSS Classes
+```jsx
+// ✅ Good: Use semantic class names
+<div className="user-profile-card">
+  <h2 className="profile-title">User Profile</h2>
+  <div className="profile-content">
+    {/* Content */}
+  </div>
+</div>
+
+// ✅ Good: Use CSS variables from index.css
+<div
+  className="custom-component"
+  style={{
+    '--custom-color': 'rgb(var(--color-primary-500))',
+    '--custom-spacing': 'var(--spacing-lg)',
+  }}
+>
+  {/* Content */}
+</div>
+
+// ✅ Good: Use utility classes from Tailwind
+<div className="flex items-center justify-between p-4 bg-white border border-gray-200 rounded-lg">
+  {/* Content */}
+</div>
+```
+
+### Conditional Styling
+```jsx
+// ✅ Good: Use clsx or cn utility for conditional classes
+import { cn } from '@/lib/utils';
+
+<div className={cn(
+  "base-classes",
+  isActive && "active-classes",
+  isDisabled && "disabled-classes",
+  variant === 'primary' && "primary-variant"
+)}>
+  {/* Content */}
+</div>
+```
+
+## 5. Error Handling
+
+### Component-Level Error Boundaries
+```jsx
+// ✅ Good: Use error boundaries for complex components
+class UserProfileErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error, errorInfo) {
+    console.error('UserProfile error:', error, errorInfo);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return <div>Something went wrong loading the user profile.</div>;
+    }
+
+    return this.props.children;
+  }
+}
+```
+
+### Error States in Components
+```jsx
+// ✅ Good: Handle loading and error states
+function UserProfile({ userId }) {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        setLoading(true);
+        const userData = await api.getUser(userId);
+        setUser(userData);
+        setError(null);
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchUser();
+  }, [userId]);
+
+  if (loading) return <div>Loading user profile...</div>;
+  if (error) return <div className="error-message">Error: {error}</div>;
+  if (!user) return <div>User not found</div>;
+
+  return (
+    <div className="user-profile">
+      {/* User profile content */}
+    </div>
+  );
+}
+```
+
+## 6. Best Practices Checklist
+
+- [ ] Component has clear, descriptive name
+- [ ] Props are properly typed/documented
+- [ ] State is managed efficiently (grouped when related)
+- [ ] Event handlers use proper naming (handle*)
+- [ ] Complex logic is extracted to custom hooks
+- [ ] Component handles loading/error states
+- [ ] Accessibility attributes are included
+- [ ] CSS classes follow BEM or similar convention
+- [ ] No inline styles (use CSS variables or Tailwind)
+- [ ] Component is properly memoized if expensive
+- [ ] Related constants are imported from constants file
+- [ ] Error boundaries used for complex components

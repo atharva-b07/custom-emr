@@ -1,0 +1,324 @@
+---
+alwaysApply: false
+---
+
+# Component Documentation Rules
+
+This document outlines the standards and best practices for documenting React components in the Custom EMR application. Proper documentation ensures maintainability, improves developer experience, and facilitates code reviews.
+
+## 1. File-Level Documentation
+
+### Component File Header
+Every component file must start with a comprehensive JSDoc comment that describes the component's purpose, usage, and key information.
+
+```jsx
+/**
+ * UserProfile Component
+ *
+ * Displays and manages user profile information including personal details,
+ * contact information, and account settings. Supports both view and edit modes.
+ *
+ * @component
+ * @param {Object} props - The component props
+ * @param {User} props.user - The user object containing profile data
+ * @param {Function} props.onUpdate - Callback fired when profile is updated
+ * @param {boolean} [props.isLoading=false] - Whether the component is in loading state
+ * @param {boolean} [props.readOnly=false] - Whether the profile is read-only
+ *
+ * @example
+ * ```jsx
+ * <UserProfile
+ *   user={currentUser}
+ *   onUpdate={handleProfileUpdate}
+ *   isLoading={false}
+ *   readOnly={false}
+ * />
+ * ```
+ *
+ * @requires react
+ * @requires @/lib/utils
+ * @requires @/components/ui/Button
+ */
+function UserProfile({ user, onUpdate, isLoading = false, readOnly = false }) {
+  // Component implementation
+}
+```
+
+### Key Elements of File Documentation
+- **Component Name**: Clear, descriptive name
+- **Purpose**: What the component does and when to use it
+- **Props**: Detailed description of each prop with types and defaults
+- **Examples**: Practical usage examples
+- **Dependencies**: Required imports or peer dependencies
+
+## 2. Component Function Documentation
+
+### Main Component Function
+```jsx
+/**
+ * Renders a form for creating new patient records.
+ *
+ * Handles form validation, submission, and error states. Integrates with
+ * the patient management API for data persistence.
+ *
+ * @param {Object} props - Component props
+ * @param {Function} props.onPatientCreated - Callback when patient is successfully created
+ * @param {Function} [props.onCancel] - Callback when form is cancelled
+ * @param {boolean} [props.isSubmitting=false] - External loading state override
+ */
+function PatientForm({ onPatientCreated, onCancel, isSubmitting = false }) {
+  // Implementation
+}
+```
+
+### Helper Functions and Hooks
+```jsx
+/**
+ * Validates patient form data against business rules.
+ *
+ * @private
+ * @param {Object} formData - The form data to validate
+ * @param {string} formData.firstName - Patient's first name
+ * @param {string} formData.lastName - Patient's last name
+ * @param {string} formData.dob - Date of birth in YYYY-MM-DD format
+ * @returns {Object} Validation errors object, empty if valid
+ */
+const validatePatientData = (formData) => {
+  const errors = {};
+
+  if (!formData.firstName?.trim()) {
+    errors.firstName = 'First name is required';
+  }
+
+  if (!formData.lastName?.trim()) {
+    errors.lastName = 'Last name is required';
+  }
+
+  // Additional validation logic...
+
+  return errors;
+};
+```
+
+## 3. PropTypes Documentation
+
+### Comprehensive PropTypes
+```jsx
+import PropTypes from 'prop-types';
+
+/**
+ * AppointmentCard displays appointment information in a card format.
+ */
+function AppointmentCard({ appointment, onEdit, onCancel, variant = 'default' }) {
+  // Implementation
+}
+
+AppointmentCard.propTypes = {
+  /**
+   * The appointment data object
+   */
+  appointment: PropTypes.shape({
+    id: PropTypes.string.isRequired,
+    patientName: PropTypes.string.isRequired,
+    doctorName: PropTypes.string.isRequired,
+    dateTime: PropTypes.string.isRequired,
+    type: PropTypes.oneOf(['consultation', 'follow-up', 'emergency']).isRequired,
+    status: PropTypes.oneOf(['scheduled', 'confirmed', 'completed', 'cancelled']).isRequired,
+  }).isRequired,
+
+  /**
+   * Callback fired when edit button is clicked
+   */
+  onEdit: PropTypes.func,
+
+  /**
+   * Callback fired when cancel button is clicked
+   */
+  onCancel: PropTypes.func,
+
+  /**
+   * Visual variant of the card
+   */
+  variant: PropTypes.oneOf(['default', 'compact', 'detailed']),
+};
+
+AppointmentCard.defaultProps = {
+  onEdit: () => {},
+  onCancel: () => {},
+  variant: 'default',
+};
+```
+
+## 4. Custom Hook Documentation
+
+### Hook Documentation Standards
+```jsx
+/**
+ * Custom hook for managing patient search functionality.
+ *
+ * Provides search state, results, loading states, and search actions.
+ * Handles debouncing, API calls, and error states automatically.
+ *
+ * @param {Object} options - Hook configuration options
+ * @param {number} [options.debounceMs=300] - Debounce delay in milliseconds
+ * @param {number} [options.minQueryLength=2] - Minimum characters before search
+ * @param {Function} [options.onPatientSelect] - Callback when patient is selected
+ *
+ * @returns {Object} Hook return object
+ * @returns {string} returns.searchQuery - Current search query
+ * @returns {Function} returns.setSearchQuery - Function to update search query
+ * @returns {Array} returns.searchResults - Array of patient search results
+ * @returns {boolean} returns.isLoading - Whether search is in progress
+ * @returns {string|null} returns.error - Error message if search failed
+ * @returns {Function} returns.clearResults - Function to clear search results
+ *
+ * @example
+ * ```jsx
+ * const {
+ *   searchQuery,
+ *   setSearchQuery,
+ *   searchResults,
+ *   isLoading,
+ *   error,
+ *   clearResults
+ * } = usePatientSearch({
+ *   debounceMs: 500,
+ *   onPatientSelect: handlePatientSelect
+ * });
+ * ```
+ */
+export function usePatientSearch(options = {}) {
+  // Implementation
+}
+```
+
+## 5. Constants and Configuration
+
+### Document Exported Constants
+```jsx
+/**
+ * Default configuration for the PatientSearch component.
+ * These values can be overridden by passing props to the component.
+ */
+export const PATIENT_SEARCH_DEFAULTS = {
+  /** Maximum number of search results to display */
+  MAX_RESULTS: 10,
+
+  /** Minimum characters required before triggering search */
+  MIN_QUERY_LENGTH: 2,
+
+  /** Debounce delay in milliseconds */
+  DEBOUNCE_DELAY: 300,
+
+  /** Placeholder text for the search input */
+  PLACEHOLDER_TEXT: 'Search patients by name or ID...',
+};
+
+/**
+ * CSS class names used by the PatientSearch component.
+ * These can be used for custom styling or integration.
+ */
+export const PATIENT_SEARCH_CLASSES = {
+  /** Root container class */
+  container: 'patient-search-container',
+
+  /** Search input wrapper class */
+  inputWrapper: 'patient-search-input-wrapper',
+
+  /** Results list container class */
+  resultsList: 'patient-search-results-list',
+
+  /** Individual result item class */
+  resultItem: 'patient-search-result-item',
+};
+```
+
+## 6. Component Composition Documentation
+
+### Higher-Order Components
+```jsx
+/**
+ * withPatientData HOC (Higher-Order Component)
+ *
+ * Wraps a component with patient data fetching and management capabilities.
+ * Automatically handles loading states, error handling, and data refresh.
+ *
+ * @param {React.Component} WrappedComponent - The component to enhance
+ * @param {Object} options - HOC configuration options
+ * @param {boolean} [options.autoFetch=true] - Whether to fetch data on mount
+ * @param {Array} [options.dependencies=[]] - Dependencies for data refetch
+ *
+ * @returns {React.Component} Enhanced component with patient data props
+ *
+ * @example
+ * ```jsx
+ * const PatientProfileWithData = withPatientData(PatientProfile, {
+ *   autoFetch: true,
+ *   dependencies: ['patientId']
+ * });
+ *
+ * // Usage:
+ * <PatientProfileWithData patientId={123} />
+ * // Now receives: patient, loading, error, refetch as props
+ * ```
+ */
+export function withPatientData(WrappedComponent, options = {}) {
+  // HOC implementation
+}
+```
+
+## 7. Documentation Checklist
+
+Before committing component files, ensure:
+
+### File-Level Documentation
+- [ ] JSDoc comment at the top of the file
+- [ ] Clear component description and purpose
+- [ ] Complete props documentation with types
+- [ ] Practical usage examples
+- [ ] Required dependencies listed
+
+### Function Documentation
+- [ ] All exported functions have JSDoc comments
+- [ ] Parameter types and descriptions documented
+- [ ] Return types and descriptions documented
+- [ ] Private functions marked with `@private`
+
+### PropTypes Integration
+- [ ] PropTypes defined for all props
+- [ ] Default props documented
+- [ ] Complex object shapes fully described
+- [ ] Enum values listed for restricted props
+
+### Examples and Edge Cases
+- [ ] Basic usage example provided
+- [ ] Error state handling documented
+- [ ] Loading state examples included
+- [ ] Integration examples for complex use cases
+
+### Maintenance Notes
+- [ ] Version compatibility notes if applicable
+- [ ] Breaking changes documented
+- [ ] Migration guides for major updates
+- [ ] Known limitations or bugs noted
+
+## 8. Documentation Maintenance
+
+### When to Update Documentation
+- **New Features**: Document new props, behaviors, or functionality
+- **API Changes**: Update prop types, defaults, and examples
+- **Breaking Changes**: Add migration guides and version notes
+- **Bug Fixes**: Update examples if behavior changes
+- **Performance Changes**: Document new performance characteristics
+
+### Documentation Validation
+```jsx
+// Use this pattern to validate documentation completeness
+/**
+ * @validate-docs
+ * Ensures all component props are documented in JSDoc and PropTypes
+ */
+function validateComponentDocs(Component) {
+  // Implementation for documentation validation
+}
+```
